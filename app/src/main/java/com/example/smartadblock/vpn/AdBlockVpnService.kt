@@ -65,7 +65,7 @@ class AdBlockVpnService : VpnService() {
         val input = FileInputStream(pfd.fileDescriptor)
         val output = FileOutputStream(pfd.fileDescriptor)
         val buffer = ByteArray(32767)
-        while (isActive) {
+        while (currentCoroutineContext().isActive) {
             try {
                 val length = input.read(buffer)
                 if (length <= 0) continue
@@ -81,7 +81,13 @@ class AdBlockVpnService : VpnService() {
                     )
                     output.write(responsePacket)
                 }
-                dao.insert(BlockLog(domain, shouldBlock, if (shouldBlock) "Liste de blocage" else "DNS transmis"))
+                dao.insert(
+                    BlockLog(
+                        domain = domain,
+                        blocked = shouldBlock,
+                        reason = if (shouldBlock) "Liste de blocage" else "DNS transmis"
+                    )
+                )
             } catch (_: SocketTimeoutException) {
                 continue
             } catch (_: Exception) {
